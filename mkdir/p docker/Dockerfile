@@ -1,0 +1,31 @@
+FROM python:3.11-slim  
+# Criando usuário não-root (segurança) 
+RUN useradd --create-home --shell /bin/bash appuser
+
+# Definindo diretório de trabalho 
+WORKDIR /app 
+COPY app/requirements.txt . 
+RUN pip install --no-cache-dir -r requirements.txt 
+COPY app/ .
+USER appuser 
+EXPOSE ${PORT:-5000} 
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "2", "app:app"] 
+# docker-compose.yml - Para testes locais  
+version: '3.8'  
+services:  
+  app:  
+    build:  
+      context: .  
+      dockerfile: docker/Dockerfile 
+    ports:  
+      - "5000:5000" 
+    environment:  
+      - ENVIRONMENT=development 
+      - APP_VERSION=1.0.0  
+      - DB_HOST=localhost  
+      - DB_USER=dev_user  
+      - DB_PASSWORD=dev_password_123 
+      - EXTERNAL_API_KEY=dev_key_abcd1234efgh5678  
+      - PORT=5000  
+    volumes: 
+      - ./app:/app
